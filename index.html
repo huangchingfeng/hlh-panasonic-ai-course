@@ -1,0 +1,2080 @@
+<!DOCTYPE html>
+<html lang="zh-TW"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>恆隆行 Panasonic × AI 實戰 — 互動式 Prompt 生成器</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+        :root {
+            --bg-white: #FFFFFF;
+            --bg-card: #F5F5F7;
+            --border-color: #E5E5EA;
+            --text-main: #1C1C1E;
+            --text-body: #636366;
+            --text-muted: #8E8E93;
+            --brand-cyan: #0099BB;
+            --brand-cyan-dark: #006F8A;
+            --brand-cyan-light: #E0F4F9;
+            --brand-accent: #FF6B35;
+            --brand-gold: #B8893A;
+            --brand-gold-light: #F5EFE0;
+            --bg-dark: #1C1C1E;
+            --card-shadow: 0 2px 8px rgba(28,28,30,0.04), 0 1px 2px rgba(28,28,30,0.03);
+            --card-shadow-hover: 0 4px 16px rgba(0,153,187,0.08), 0 2px 4px rgba(28,28,30,0.04);
+            --card-radius: 14px;
+            --gradient-dark: linear-gradient(135deg, #1C1C1E 0%, #2C2C2E 50%, #0F4C5C 100%);
+            --gradient-brand: linear-gradient(135deg, #0099BB 0%, #00B8D4 100%);
+            --gradient-gold: linear-gradient(135deg, #B8893A 0%, #D4A94A 100%);
+        }
+        * { -webkit-font-smoothing: antialiased; }
+        body {
+            background-color: var(--bg-white);
+            font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--text-main);
+            line-height: 1.6;
+        }
+        .navbar {
+            background: var(--bg-white);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 0;
+        }
+        .navbar-brand {
+            color: var(--text-main) !important;
+            font-weight: 700;
+            font-size: 1.02rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .navbar-brand .brand-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--brand-gold);
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .navbar .course-date {
+            color: var(--text-body);
+            font-size: 0.88rem;
+            font-weight: 500;
+        }
+        .navbar .course-date i { color: var(--brand-cyan); }
+        .main-container { margin-top: 24px; margin-bottom: 60px; }
+        .card {
+            border-radius: var(--card-radius);
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--border-color);
+            background: var(--bg-white);
+        }
+        .card-header {
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-white) !important;
+        }
+        .form-control, .form-select {
+            border-color: var(--border-color);
+            color: var(--text-main);
+            background-color: var(--bg-white);
+        }
+        .form-control-lg {
+            min-height: 120px;
+            font-family: 'Noto Sans TC', 'Inter', monospace;
+            font-size: 0.95rem;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--brand-cyan);
+            box-shadow: 0 0 0 3px rgba(0,153,187,0.15);
+        }
+        .output-container {
+            background: var(--bg-card);
+            border: 2px dashed rgba(0,153,187,0.3);
+            padding: 24px;
+            border-radius: 10px;
+            position: relative;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Noto Sans TC', 'Inter', monospace;
+            min-height: 200px;
+            font-size: 0.95rem;
+            line-height: 1.7;
+            color: var(--text-main);
+        }
+        .copy-btn { position: absolute; top: 12px; right: 12px; }
+        .template-count {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-left: 4px;
+        }
+
+        /* Hero */
+        .hero-section {
+            background: var(--gradient-dark);
+            color: #fff;
+            padding: 56px 24px 48px;
+            border-radius: var(--card-radius);
+            text-align: center;
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero-section::before {
+            content: '';
+            position: absolute;
+            top: -50%; right: -25%;
+            width: 70%; height: 150%;
+            background: radial-gradient(ellipse, rgba(0,153,187,0.18) 0%, transparent 60%);
+            z-index: 0;
+        }
+        .hero-section::after {
+            content: '';
+            position: absolute;
+            bottom: -35%; left: -18%;
+            width: 55%; height: 100%;
+            background: radial-gradient(ellipse, rgba(184,137,58,0.12) 0%, transparent 55%);
+            z-index: 0;
+        }
+        .hero-section > * { position: relative; z-index: 1; }
+        .hero-eyebrow {
+            color: var(--brand-gold);
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 4px;
+            margin-bottom: 14px;
+            text-transform: uppercase;
+        }
+        .hero-section h1 {
+            font-size: 2.1rem;
+            font-weight: 900;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+        .hero-section h1 .accent {
+            color: #5FD3E8;
+        }
+        .hero-section .hero-sub {
+            opacity: 0.8;
+            font-size: 1.02rem;
+            margin: 0 auto 20px;
+            max-width: 640px;
+            color: rgba(255,255,255,0.82);
+        }
+        .hero-section .hero-motto {
+            color: var(--brand-gold);
+            font-size: 0.95rem;
+            font-weight: 600;
+            letter-spacing: 3px;
+            margin: 12px 0 24px;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: center;
+            gap: 36px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        .stat-item {
+            text-align: center;
+            min-width: 100px;
+        }
+        .stat-item .stat-num {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: #5FD3E8;
+            line-height: 1.1;
+        }
+        .stat-item .stat-label {
+            font-size: 0.78rem;
+            color: rgba(255,255,255,0.6);
+            margin-top: 4px;
+            letter-spacing: 1px;
+        }
+
+        /* Info cards */
+        .info-card {
+            background: var(--brand-cyan-light);
+            border-left: 4px solid var(--brand-cyan);
+            padding: 16px 20px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 0.93rem;
+            color: var(--text-main);
+        }
+        .info-card-gold {
+            background: var(--brand-gold-light);
+            border-left: 4px solid var(--brand-gold);
+            padding: 16px 20px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 0.92rem;
+            color: var(--text-main);
+        }
+        .info-card-amber {
+            background: #FFF8E1;
+            border-left: 4px solid #FFA000;
+            padding: 14px 18px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            font-size: 0.9rem;
+            color: var(--text-main);
+        }
+        .three-elements {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 12px;
+        }
+        .three-element-item {
+            background: rgba(255,255,255,0.6);
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+        .three-element-item strong {
+            color: var(--brand-cyan-dark);
+            display: block;
+            font-size: 0.92rem;
+            margin-bottom: 2px;
+        }
+        @media (max-width: 600px) {
+            .three-elements { grid-template-columns: 1fr; }
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background: var(--gradient-brand);
+            border: none;
+            color: white;
+            font-weight: 700;
+            box-shadow: 0 2px 8px rgba(0,153,187,0.25);
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #006F8A 0%, #0099BB 100%);
+            color: white;
+        }
+        .btn-generate {
+            background: var(--gradient-brand);
+            color: white;
+            font-weight: 700;
+            padding: 10px 28px;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0,153,187,0.3);
+        }
+        .btn-generate:hover { background: var(--brand-cyan-dark); color: white; }
+
+        /* Filter buttons */
+        .filter-btn {
+            border-radius: 20px;
+            padding: 6px 18px;
+            font-size: 0.9rem;
+            border: 1.5px solid var(--border-color);
+            color: var(--text-body);
+            background: var(--bg-white);
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+        .filter-btn:hover {
+            background: var(--brand-cyan-light);
+            border-color: var(--brand-cyan);
+            color: var(--brand-cyan-dark);
+        }
+        .filter-btn.active {
+            font-weight: 700;
+            background: var(--gradient-brand) !important;
+            color: white !important;
+            border-color: var(--brand-cyan) !important;
+            box-shadow: 0 2px 8px rgba(0,153,187,0.25);
+        }
+
+        /* Tool links */
+        .tool-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .tool-link {
+            background: var(--bg-white);
+            padding: 6px 14px;
+            border-radius: 16px;
+            font-size: 0.82rem;
+            color: var(--brand-cyan-dark);
+            text-decoration: none;
+            border: 1px solid var(--border-color);
+            transition: all 0.2s;
+        }
+        .tool-link:hover {
+            background: var(--brand-cyan-light);
+            border-color: var(--brand-cyan);
+            color: var(--brand-cyan-dark);
+        }
+        .tool-link i { margin-right: 4px; }
+
+        /* Practice Materials card */
+        .materials-card {
+            background: linear-gradient(135deg, #FFF4EF 0%, #FFE8DA 100%);
+            border-left: 4px solid var(--brand-accent);
+            padding: 20px 22px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+        }
+        .materials-card h5 {
+            color: var(--brand-accent);
+            font-weight: 800;
+            margin-bottom: 6px;
+            font-size: 1.02rem;
+        }
+        .materials-card .materials-sub {
+            color: var(--text-body);
+            font-size: 0.9rem;
+            margin-bottom: 14px;
+            line-height: 1.55;
+        }
+        .materials-main-btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #FF6B35 0%, #FF8C42 100%);
+            color: white !important;
+            padding: 10px 22px;
+            border-radius: 24px;
+            text-decoration: none;
+            font-weight: 700;
+            margin-bottom: 14px;
+            font-size: 0.93rem;
+            box-shadow: 0 3px 10px rgba(255,107,53,0.3);
+            transition: all 0.2s;
+        }
+        .materials-main-btn:hover {
+            box-shadow: 0 5px 14px rgba(255,107,53,0.4);
+            transform: translateY(-1px);
+            color: white;
+        }
+        .materials-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .materials-link {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: white;
+            padding: 9px 12px;
+            border-radius: 8px;
+            font-size: 0.87rem;
+            color: var(--text-main);
+            text-decoration: none;
+            border: 1px solid #F3D4BF;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+        .materials-link:hover {
+            border-color: var(--brand-accent);
+            color: var(--brand-accent);
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(255,107,53,0.15);
+        }
+        .materials-link .count {
+            color: var(--text-muted);
+            font-size: 0.74rem;
+            margin-left: auto;
+            font-weight: 400;
+        }
+        @media (max-width: 700px) {
+            .materials-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Security (traffic light) card */
+        .security-card {
+            background: var(--bg-dark);
+            border-radius: var(--card-radius);
+            padding: 26px;
+            margin-bottom: 16px;
+            color: white;
+            box-shadow: 0 4px 16px rgba(28,28,30,0.15);
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        .security-card h5 {
+            color: var(--brand-gold);
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+        .security-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 12px 16px;
+            background: rgba(255,255,255,0.04);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+        .security-item.green { border-left: 4px solid #4CAF50; }
+        .security-item.yellow { border-left: 4px solid #FFC107; }
+        .security-item.red { border-left: 4px solid #F44336; }
+        .security-dot {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-top: 2px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: white;
+        }
+        .security-dot.green { background: #4CAF50; }
+        .security-dot.yellow { background: #FFC107; color: #1C1C1E; }
+        .security-dot.red { background: #F44336; }
+        .security-item p {
+            margin: 0;
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.82);
+        }
+        .security-item strong {
+            color: var(--brand-gold);
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        /* Instructor section */
+        .instructor-section {
+            background: var(--gradient-dark);
+            color: white;
+            border-radius: var(--card-radius);
+            padding: 42px 32px;
+            margin-top: 40px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(28,28,30,0.18);
+        }
+        .instructor-section::before {
+            content: '';
+            position: absolute;
+            top: -50%; right: -30%;
+            width: 70%; height: 150%;
+            background: radial-gradient(ellipse, rgba(0,153,187,0.1) 0%, transparent 55%);
+        }
+        .instructor-section::after {
+            content: '';
+            position: absolute;
+            bottom: -30%; left: -20%;
+            width: 55%; height: 90%;
+            background: radial-gradient(ellipse, rgba(184,137,58,0.08) 0%, transparent 55%);
+        }
+        .instructor-section > * { position: relative; }
+        .instructor-section h3 {
+            color: var(--brand-gold);
+            font-weight: 800;
+            margin-bottom: 20px;
+        }
+        .instructor-section h6 {
+            color: #5FD3E8;
+            font-weight: 700;
+            margin-bottom: 10px;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .instructor-section .title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .instructor-section .subtitle {
+            color: rgba(255,255,255,0.7);
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+        }
+        .exp-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .exp-list li {
+            padding: 5px 0;
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.82);
+        }
+        .exp-list li::before {
+            content: '';
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background: var(--gradient-gold);
+            border-radius: 50%;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+        .contact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-top: 20px;
+        }
+        .contact-item {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.08);
+            padding: 14px 16px;
+            border-radius: 10px;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        .contact-item:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(184,137,58,0.4);
+        }
+        .contact-item a {
+            color: var(--brand-gold);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .contact-item .label {
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.45);
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 1100;
+        }
+        .copy-toast {
+            background: var(--bg-dark);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.25s ease;
+            pointer-events: none;
+        }
+        .copy-toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .copy-toast i { color: #4CAF50; font-size: 1.1rem; }
+
+        .footer {
+            text-align: center;
+            padding: 30px 0;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+        .footer a {
+            color: var(--brand-cyan);
+            text-decoration: none;
+        }
+        .footer .divider {
+            margin: 0 8px;
+            color: var(--text-muted);
+        }
+
+        .section-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--brand-cyan-dark);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-card); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        @media (max-width: 600px) {
+            .hero-section h1 { font-size: 1.55rem; }
+            .hero-section .hero-sub { font-size: 0.92rem; }
+            .stat-item .stat-num { font-size: 1.4rem; }
+        }
+    
+.cnt{margin-left:.4rem;opacity:.65;font-size:.82em}
+.unit-desc{font-size:.95rem;color:#64748b;margin:-.4rem 0 1.6rem}
+.safety{background:#FFF7ED;border-left:4px solid #F97316;border-radius:0;padding:1.1rem 1.3rem;margin:2rem 0}
+.toolgrid a{display:block;padding:.7rem .9rem;border:1px solid #e2e8f0;border-radius:10px;
+  text-decoration:none;color:#0f172a;font-size:.95rem;transition:.15s}
+.toolgrid a:hover{border-color:var(--brand-teal);color:var(--brand-teal);transform:translateY(-2px)}
+</style></head><body>
+
+<nav class="navbar navbar-expand-lg sticky-top">
+ <div class="container"><span class="navbar-brand">恆隆行 Panasonic × AI 峰哥</span>
+ <span class="ms-auto text-muted d-none d-md-inline" style="font-size:.9rem">經銷商二代 AI 實戰工作坊 · 2026.08.19</span></div>
+</nav>
+
+<header class="hero"><div class="container">
+ <h1>AI 提示詞產生器</h1>
+ <p class="lead">選一個情境 → 填角色、情境、期望 → 一鍵複製，貼進 AI 就能用</p>
+ <p class="motto">會用 · 懂用 · 好用 · 每天用</p>
+ <div class="stats">
+  <div><strong>32</strong><span>實戰模板</span></div>
+  <div><strong>4</strong><span>課程單元</span></div>
+  <div><strong>400+</strong><span>企業機關</span></div>
+  <div><strong>10,000+</strong><span>學員</span></div>
+ </div></div></header>
+
+<main class="container py-5">
+ <div class="info-card mb-4">
+  <h5><i class="bi bi-lightbulb-fill me-2"></i>三個欄位，決定 AI 給你什麼</h5>
+  <div class="row g-3 mt-1">
+   <div class="col-md-4"><b>👤 角色</b><br><span class="text-muted">請 AI 扮演誰——幾年經驗、哪個領域、什麼信念。只寫「你是業務」等於沒寫。</span></div>
+   <div class="col-md-4"><b>📋 情境</b><br><span class="text-muted">發生什麼事、給誰看、有哪些數字與限制。這欄最容易偷懶，但影響最大。</span></div>
+   <div class="col-md-4"><b>🎯 期望</b><br><span class="text-muted">要什麼格式、多長、什麼語氣、不要出現什麼。最後一定要放防錯句。</span></div>
+  </div>
+  <div class="mt-3 p-3" style="background:#F0FDFA;border-radius:10px">
+   <b>每一則都內建防錯句</b>——像是「不確定的不要編」「數字要附計算式」「資料裡沒有的直接說沒有」。
+   這是這堂課最重要的習慣，<b>改成自己的內容時請把它留著</b>。
+  </div>
+ </div>
+
+ <div id="category-filters" class="mb-3 d-flex flex-wrap gap-2"></div>
+ <div class="unit-desc" id="unitDesc">四個單元、32 個情境，全部用電池通路的真實場景寫成。</div>
+
+ <div class="mb-4">
+  <label class="form-label fw-bold"><i class="bi bi-list-check me-1"></i>選一個情境</label>
+  <select id="templateSelector" class="form-select form-select-lg"></select>
+ </div>
+
+ <div class="card shadow-sm mb-4">
+  <div class="card-body p-4" id="prompt-form-container"></div>
+ </div>
+
+ <div class="d-grid mb-4">
+  <button id="generateBtn" class="btn btn-generate btn-lg">
+   <i class="bi bi-magic me-2"></i>產生 Prompt 並複製
+  </button>
+ </div>
+
+ <div class="position-relative mb-2">
+  <div id="output" class="output-container">請在上方選擇模板、修改三個要素，然後點「產生 Prompt 並複製」按鈕。</div>
+  <button id="copyBtn" class="btn btn-primary copy-btn"><i class="bi bi-clipboard me-1"></i>複製</button>
+ </div>
+ <div id="copyToast" class="copy-toast"><i class="bi bi-check-circle-fill me-1"></i>已複製，貼進 AI 就能用</div>
+
+ <div class="safety">
+  <h6 class="mb-2"><i class="bi bi-shield-exclamation me-2"></i>用之前先記住三件事</h6>
+  <ol class="mb-0 small">
+   <li><b>不要丟客戶個資、合約、成本結構</b>。銷售數字要丟，先把客戶名改成 A 公司、B 公司。</li>
+   <li>這些工具是<b>雲端服務</b>，檔案會傳到該公司的伺服器。不會經過老師、也不會給恆隆行，但它確實離開了你的電腦。</li>
+   <li><b>產出一定要人看過再用</b>。AI 忠於你給的資料，但不保證你的資料是對的。對外的東西一律先過公司。</li>
+  </ol>
+ </div>
+
+ <h5 class="mt-5 mb-3"><i class="bi bi-box-arrow-up-right me-2"></i>課程用到的工具</h5>
+ <div class="row g-2 toolgrid">
+  <div class="col-6 col-md-3"><a href="https://gemini.google.com" target="_blank">Gemini <small class="text-muted d-block">今天的主力</small></a></div>
+  <div class="col-6 col-md-3"><a href="https://notebooklm.google.com" target="_blank">NotebookLM <small class="text-muted d-block">產品知識庫</small></a></div>
+  <div class="col-6 col-md-3"><a href="https://claude.ai" target="_blank">Claude <small class="text-muted d-block">深度拆解</small></a></div>
+  <div class="col-6 col-md-3"><a href="https://manus.im" target="_blank">Manus <small class="text-muted d-block">完整報告</small></a></div>
+  <div class="col-6 col-md-3"><a href="https://chatgpt.com" target="_blank">ChatGPT <small class="text-muted d-block">生圖與通用</small></a></div>
+  <div class="col-6 col-md-3"><a href="https://aistudio.google.com" target="_blank">Google AI Studio <small class="text-muted d-block">Nano Banana 生圖</small></a></div>
+ </div>
+</main>
+
+<section class="instructor"><div class="container">
+ <h4>黃敬峰　AI峰哥／阿峰老師</h4>
+ <p>交點文化創辦人・企業 AI 實戰培訓專家</p>
+ <p class="small">400+ 企業機關　·　300+ 場次　·　10,000+ 學員</p>
+ <p class="small">ai@autolab.cloud　·　<a href="https://www.autolab.cloud" target="_blank">autolab.cloud</a></p>
+</div></section>
+
+<footer class="text-center py-4 small text-muted">
+ 恆隆行 Panasonic 電池事業處　·　經銷商二代 AI 實戰工作坊　·　2026.08.19 台中<br>
+ <span style="opacity:.7">模板中的公司名、客戶名、價格、數量皆為教學用虛構資料</span>
+</footer>
+
+<script type="text/template-data">
+{
+    "name": "01｜客戶 LINE 問缺貨與交期",
+    "category": "單元一 · R×C×E 下指令",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是擁有 40 年經驗的通路客戶服務與訂單溝通專家，專精於用 LINE 這種即時、短句、口語的媒介處理缺貨、交期與替代品建議。你在電池經銷產業服務超過 30 年，帶過內勤客服團隊，很清楚下游五金行、雜貨店老闆的溝通偏好：訊息要短、重點放在前三行、不要有制式官腔、也不要用一堆專業術語。你最擅長的是「壞消息也要讓客戶覺得被照顧」——缺貨的時候不是只說沒貨，而是同時給替代方案與明確時間點，把客訴變成加訂單的機會。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "今天早上 10 點 20 分，「大同五金行」的陳老闆在 LINE 傳訊息問：「3 號的還有嗎？我這邊剩沒幾盒了，禮拜五要不要幫我補 10 盒？」但我查了庫存，鹼性 3 號 AA 4 入目前只剩 3 盒，下一批貨要 8 月 22 日（下週五）才會到，禮拜五出貨來不及。我手上有替代方案：碳鋅 3 號還有 42 盒（單價低約 35%，適合遙控器、時鐘這類低耗電產品），另外充電電池組 4 顆裝還有 18 組。陳老闆是合作 12 年的老客戶，月均進貨約 4 萬元，個性直爽但不喜歡被推銷。我要回一則 LINE 訊息，不能讓他覺得我只是想推別的貨。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "請依照下列要求輸出：\n\n1. 直接寫出可以複製貼上的 LINE 訊息全文，總長度控制在 150 字以內，分成 3 到 4 個短段落，每段之間空一行，適合手機閱讀。\n2. 語氣像熟識 12 年的老朋友在講話，用台灣口語，不要用「敬啟者」「謹此」這種書面語，也不要用 Markdown 的粗體或條列符號（LINE 不支援）。\n3. 內容順序固定為：先講實話（3 號只剩 3 盒）→ 給明確時間（8/22 到貨）→ 提供兩個選項（先出 3 盒＋22 號補齊，或改碳鋅）→ 問他要哪一種。\n4. 另外再產出一個「較短版本」（80 字內），給我很忙的時候用。\n5. 防錯要求：庫存數字、到貨日期一律照我提供的來寫，不要自行推估或美化成「很快就到」；不要承諾我沒說過的事，例如免運費、給折扣、優先保留。如果你覺得需要補充某個資訊但我沒提供，請在訊息外面另外列出來問我，不要寫進訊息裡。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "02｜「隔壁比較便宜」守價話術",
+    "category": "單元一 · R×C×E 下指令",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是擁有 40 年經驗的通路價格談判與利潤保衛專家，專精於面對比價、殺價、以及「別家報更低」時的應對策略。你在電池與 3C 配件經銷產業歷練超過 30 年，帶過的業務團隊在削價競爭最激烈的年代仍守住毛利。你的核心信念是：降價是最貴的讓步，因為它一次拿走的是永遠的價格帶。你擅長把談判從「單價」拉開到「總成本」與「服務條件」，並且教業務先問三個問題再回應，而不是聽到低價就急著喊降。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "今天下午拜訪「全家福百貨」的採購主管（區域連鎖 7 家店，是我們前 10 大客戶，月均進貨 18 萬元，合作 5 年）。他直接說：「你們鹼性 3 號 4 顆裝一盒報 52 元，另一家報我 45 元，同樣的貨，你要不要跟？不然這一檔我就走他那邊。」我的成本結構是：一盒進貨成本約 37 元，52 元含月結 60 天、免運、破損包退、每月一次補貨與陳列協助。如果降到 45 元，加上服務成本這一項幾乎不賺。而全家福這個客戶如果掉了，會影響年度營業額約 7%。我下午 3 點要進去談，需要一套不靠降價守住的講法，但也不能太硬把客戶推走。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "請依照下列要求輸出：\n\n1. 先列出「進門後先問的 3 個問題」，每題附上一句「為什麼要問」的說明。問題必須能幫我判斷對方是真的有低價來源，還是只是在試探。\n2. 產出一段 250 字以內的主談話術，核心邏輯是把比較基準從「一盒單價」轉換成「一年總持有成本」（含月結天數、破損處理、缺貨補貨速度、陳列協助的人力價值）。\n3. 準備「三段式讓步階梯」：第一階（不動價，加服務）、第二階（動條件不動價，例如量增才調）、第三階（真的要動價時的最低底線與必須換回的條件）。每一階都寫清楚交換條件。\n4. 最後列一句「談不成也不翻臉的收尾話」，維持後續合作可能。\n5. 防錯要求：不要編造競爭對手的成本結構、來源或品質問題，更不要說對方賣的是假貨或平行輸入品——那是我沒有證據的指控。所有成本與毛利數字只用我提供的，任何你推算出來的數字請標示「（推估）」。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "03｜新人產品教育訓練說明",
+    "category": "單元一 · R×C×E 下指令",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是擁有 40 年經驗的電池通路門市訓練講師，專精把冷冰冰的產品規格翻譯成第一線人員聽得懂、記得住、當場講得出口的話。你在電池與 3C 配件通路帶過上百位門市新人，很清楚新人最大的問題不是不認真，而是規格表看不懂、看懂了也不知道怎麼跟客人講。你的教法有三個原則：先講「客人會怎麼問」，再講「你要怎麼答」，最後才補「背後的原理」；能用生活場景比喻的，絕不背數字；容易講錯而且會出事的地方，一定要標紅線。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司 18 人，這週有一位完全沒有電池知識的新人報到，下週就要站門市。我們主力代理的品類有四種：鹼性電池（3 號 AA、4 號 AAA、2 號 C、1 號 D、9V）、碳鋅電池、充電電池組、鈕扣電池（CR2032、CR2025、LR44）。門市客人最常問的三件事是「哪種比較耐用」「這個能不能換那個」「為什麼你們比較貴」。我手上有一份產品型錄 PDF，但新人看不懂，我也沒有時間坐下來一項一項教。我要一份他可以帶在身上、三天內就能上手的訓練說明。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "請依照下列要求輸出：\n\n1. 一份 A4 一頁、可以印出來隨身帶的「門市新人電池速記卡」，結構固定為三段：①四大品類各一句話定位（各 20 字內）②客人最常問的 3 個問題與標準答法（每題答法 40 字內、口語、可以直接照唸）③三條絕對不能講錯的紅線。\n2. 每個品類要附一個生活場景比喻（例如「這種適合遙控器、時鐘那種慢慢耗電的」），不要只寫規格數字。\n3. 再產出 5 題是非題與 5 題情境題，讓我下週驗收他有沒有真的懂；每題附標準答案與一句解釋。\n4. 語氣要像老鳥帶新人，可以直白，不要用訓練教材那種官腔。\n5. 防錯要求：型號互換、續航時間、保固年限這三類資訊，一律只能寫我型錄裡有的，型錄沒寫的直接標示「要問老闆」，不要用一般常識補、不要推估。特別注意：不同型號的鈕扣電池不可以自行判斷能互換。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "04｜對帳：出貨單 vs 客戶對帳單核對",
+    "category": "單元一 · R×C×E 下指令",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是擁有 40 年經驗的通路帳務稽核專家，專精經銷商與下游客戶之間的月結對帳、差異分析與爭議處理。你在電池與生活用品經銷體系服務超過 30 年，看過各種對不上的狀況：日期跨月認列不同、退貨沒沖銷、贈品被當成銷貨、單價談過但沒更新、同一批貨被重複計算。你的鐵律是：對帳報告只能陳述差異，不能替任何一方判定誰對誰錯，因為判定要看合約與簽收單，那是人的工作。你最擅長把一堆數字整理成「哪幾筆有問題、差多少、要找誰確認」。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "今天是月底，「南屯生活百貨」的會計傳來他們 7 月的對帳單，總金額 20,288 元。我這邊的出貨紀錄總金額是 23,066 元，差了 2,778 元。兩邊都是同一個月份、同一家客戶。我的出貨紀錄欄位有：日期、訂單編號、品號、品名、規格、數量、單價、小計；他們的對帳單欄位是：日期、品名、數量、金額。這個月中間有一次退貨（2 盒鹼性 3 號 AA 8 入）、還有一次是我口頭答應調價但可能沒改到系統。我要在明天下班前給對方一個交代，但我不想一筆一筆用眼睛看。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "請依照下列要求輸出：\n\n1. 先把兩份資料依日期＋品名＋數量比對，列出三張表：①兩邊都有且完全一致的 ②兩邊都有但金額不同的（要標出差多少）③只有單邊有的。\n2. 每一筆差異都要附上你的計算過程（例如「我方 8 盒 × 95 元 = 760，對方記 8 盒 × 88 元 = 704，差 56 元」）。\n3. 針對每一筆差異，給一個「最可能的原因」與「我該找誰確認」，原因請從這幾類挑：退貨未沖銷、單價未更新、跨月認列、贈品誤計、重複計算、單純打錯。\n4. 最後給我一段 100 字以內、可以直接貼給對方會計的訊息，語氣客氣、只陳述事實、不指責。\n5. 防錯要求：只用我提供的兩份資料計算，缺少的欄位（例如對方沒有品號）請直接說明無法比對，不要用品名相似度自行猜測配對。所有金額差異都要能被我用計算機驗算出來，不要四捨五入。你判斷不出原因的差異，請放到「需人工確認」清單，不要硬給一個原因。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "05｜客訴：電池漏液的回覆",
+    "category": "單元一 · R×C×E 下指令",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是擁有 40 年經驗的電池通路客訴處理專家，專精漏液、鼓脹、續航不如預期這類品質爭議的第一線溝通與後續處理流程。你在電池代理與經銷體系服務超過 30 年，處理過上千件消費端客訴，很清楚漏液最常見的原因其實是使用端問題（新舊電池混用、不同品牌混用、長期不使用未取出、裝反極性），但你更清楚一件事：第一則回覆絕對不能先講「是你用錯了」，否則後面怎麼談都是輸。你的標準做法是先收下情緒、承諾查清楚、要到判斷所需的資訊，再依實際狀況處理。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "今天下午 2 點，「家和雜貨店」的林小姐在 LINE 傳來 3 張照片，是一台客人拿回來的時鐘，裡面 2 顆碳鋅 4 號電池有明顯漏液白粉，電池槽也有腐蝕痕跡。林小姐訊息寫：「你們這批電池是不是有問題？客人很生氣，說要退錢還要我賠他時鐘。我這邊還有 8 盒沒賣，是不是要全部退給你們？」我查了一下，這批貨是 6 月中出的，同批共出給 14 家客戶約 60 盒，目前只有這一件反映。家和雜貨店月均進貨 2 萬 8 千元，合作 6 年，林小姐個性比較急，通常訊息不回會連打三通電話。我需要先回一則穩住她的訊息。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "請依照下列要求輸出：\n\n1. 寫出可直接貼上的 LINE 回覆全文，200 字以內，分成 4 段，每段之間空一行，不使用條列符號與粗體。\n2. 內容順序固定為：（a）先同理客人受到的困擾（不是承認產品有瑕疵）→（b）承諾今天內處理、明確講出我會做什麼 →（c）請她協助提供三項資訊：電池上的製造批號、客人使用多久、時鐘裡是否有新舊電池混用 →（d）先給她一顆定心丸：那 8 盒先不要賣、我明天過去看。\n3. 絕對不要在第一則訊息裡出現「是你們使用不當」「客人自己用錯」這類歸咎語句，也不要直接承諾賠償時鐘或全額退款。\n4. 訊息之後，另外列一份給我自己看的「內部處理備忘」，條列 5 個我接下來該做的動作，包含要不要通報上游、要不要清查同批出貨的其他 13 家。\n5. 防錯要求：不要判斷漏液原因（我還沒看到實物）；不要引用任何電池國家標準或法規條號，因為我沒有提供來源；不要編造這批貨的批號或製造日期。任何你認為需要查證的事，請在「內部處理備忘」裡標示「需查證」。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "06｜進貨與補貨決策建議",
+    "category": "單元一 · R×C×E 下指令",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是擁有 40 年經驗的電池通路採購與庫存規劃顧問，專精中小型經銷商的補貨節奏、安全庫存設定與呆滯品處置。你在電池與生活用品經銷體系服務超過 30 年，很清楚小經銷商的真實限制：現金壓在庫存上、倉庫空間有限、上游有最低訂購量、而且旺季前叫不夠就整季少賺。你的判斷原則是：先看賣得多快，再看放了多久，最後才看毛利率——因為毛利率再高，賣不動就是把現金鎖在倉庫裡。你從不用單一指標下結論。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司 18 人，下游約 180 家客戶。這週要決定下個月的進貨量。我手上有兩份資料：一份是過去 12 個月的銷售明細（含數量、金額、成本、毛利），一份是目前 15 個品項的庫存現況（含現有庫存量、最後進貨日、近三個月銷售量、安全庫存）。我知道幾件事：鹼性電池 6 到 8 月是旺季、充電電池這一年逐月成長、碳鋅逐月下滑、鈕扣電池毛利率最高但幾乎不動。上游最低訂購量是每個品項 20 盒起訂，我下個月的進貨預算上限是 25 萬元。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "請依照下列要求輸出：\n\n1. 一張「下月建議進貨清單」表格，欄位固定為：品號、品名、建議進貨量、預估金額、理由（20 字內）、急迫性（高／中／低）。合計金額不得超過 25 萬元，並在表格下方標出實際合計。\n2. 每一個「建議進貨量」都要附上你的計算式，例如「近三月月均銷 771 盒 ÷ 現有庫存 180 盒 = 剩不到一週，建議補 800 盒」。\n3. 另外列一張「建議暫停進貨」清單，說明各自放了多久、還能賣幾個月。\n4. 最後給三句話的整體建議，講清楚這個月現金要壓在哪一類、為什麼。\n5. 防錯要求：所有數字只能從我提供的兩份資料算，不要引用市場行情、產業成長率或任何我沒給的外部數據。旺季倍數如果我沒給明確數字，請標示「（推估）」並說明你用什麼假設。低於最低訂購量 20 盒的建議請直接標出來，不要自動湊到 20。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "07｜排班表產生與異常標示",
+    "category": "單元一 · R×C×E 下指令",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是擁有 40 年經驗的中小企業現場排班規劃專員，專精倉儲、門市與外務混合編制的班表安排。你在通路與物流現場排過上千份班表，很清楚小公司的真實狀況：人就那幾個、有人只能上早班、旺季出貨爆量、臨時請假是常態。你有一條不可退讓的職業界線：你排班、你標異常，但你從不做勞動法規的合規判定——因為工時、加班、輪班間隔的認定要看實際出勤紀錄與個別約定，判錯是雇主要負責，那必須由人來看。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，要排 9 月的班。人員配置是：倉庫 4 人（阿明、小美、阿豪、阿凱）、門市 3 人（怡君、佳蓉、小柔）、外務 2 人（志明、大雄）。限制條件：週一到週六營業，週日休；倉庫每天至少留 2 人；門市每天至少 2 人；小美只能排早班（08:00–17:00）因為要接小孩；阿豪 9 月 12 到 15 日請婚假；9 月中秋檔期（9/20–9/28）出貨量會是平常的 1.8 倍，那段倉庫最好每天 3 人。我要一份可以直接貼在牆上的班表。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "請依照下列要求輸出：\n\n1. 一張 9 月完整班表，格式為表格：日期、星期、倉庫（列出姓名）、門市（列出姓名）、外務（列出姓名），週日整列標「休」。\n2. 表格下方列出「需要我人工確認的異常」清單，包含：連續上班超過 6 天的人與日期區間、單月排班天數明顯高於其他人的人、任何一天低於我設定的最低人力。每一項要寫清楚是誰、哪幾天、差多少。\n3. 統計每個人的 9 月總排班天數，由多到少排序。\n4. 如果我的限制條件互相衝突排不出來，直接說明哪一天卡住、缺幾個人，不要硬排。\n5. 防錯要求：絕對不要判斷這份班表是否符合勞基法、不要引用任何法條或條號、不要說「這樣排是合法的」。你只負責排出來並標出異常，合規判斷我會自己找人資或會計師確認。任何你自己補上的假設（例如班別時間），請條列在最後標示「我的假設」。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "08｜給主管與長輩看的月度業績說明",
+    "category": "單元一 · R×C×E 下指令",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是擁有 40 年經驗的通路營運顧問，專精把一堆銷售數字翻譯成經營者聽得懂的三句話。你長期服務家族型經銷商的接班二代，很清楚他們的真實處境：上一代看的是感覺與經驗，不是報表——你講「毛利率下降 1.2 個百分點」他沒感覺，你講「同樣賣一箱，今年少賺 40 塊」他馬上懂。你的原則是：先講結論、再講證據、最後才講建議，而且每個結論都要能追回原始數字，不能只是形容詞。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，這週要跟我爸和我們的營業主管報告 7 月的業績。我手上有一份 6 月與 7 月的逐品項對比資料（含數量、銷售額、毛利）。表面上看 7 月營業額跟 6 月幾乎一樣，差不到一千元，我爸看到這個大概會說「還算穩」。但我把品項攤開來看，發現不是這樣：有一個品項掉了一萬多，另一個品項剛好漲回來，兩邊互相抵銷，所以總額才看起來沒事。我想讓他看到這件事，因為掉的那個如果繼續掉，下個月就補不回來了。報告時間只有 10 分鐘，他不看密密麻麻的表。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "請依照下列要求輸出：\n\n1. 一份 10 分鐘口頭報告的講稿大綱，結構固定為三段：①這個月最重要的一句話（結論）②三個支撐這個結論的數字，每個都附「跟上個月比」與「這代表什麼」③兩個我建議下個月做的動作。\n2. 所有數字都要換算成長輩聽得懂的說法，例如不要只說「毛利率 30.5%」，要說「賣 100 塊留下 30 塊」。\n3. 額外準備「他可能會問的 3 個問題」與建議答法，每題答法 50 字內。\n4. 最後附一張最精簡的表（不超過 6 列），是我真的要印出來給他看的那一張。\n5. 防錯要求：只用我提供的 6 月與 7 月資料，不要引用去年同期、同業水準或任何外部數字。所有比較都要寫出計算方式讓我能驗算。你判斷不出原因的變化，請寫「原因需查證」，不要編一個聽起來合理的理由——被我爸追問我答不出來會很難看。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "09｜把這份範本改成你自己的品類",
+    "category": "單元一 · R×C×E 下指令",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是擁有 40 年經驗的提示詞設計教練，專精把一份寫好的產業指令改寫到另一個產業，而且改完不走味。你帶過各種通路的第一線人員，很清楚一件事：大多數人不是不會用 AI，是拿到別人的範本後不知道哪裡能改、哪裡不能動——改太少就不像自己的狀況，改太多就把原本的防錯機制刪掉了。你的做法是先標出範本的骨架，再逐段告訴對方哪一段是「換掉就好」、哪一段是「必須留著」。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是經銷商二代，但我家不是賣電池的，我們做的是家用清潔用品（洗衣精、柔軟精、清潔劑），下游客戶是生活百貨與區域超市，公司 12 人。我剛拿到一份寫給電池經銷商用的指令範本，覺得很好用但不知道怎麼改成我的狀況。我等一下會把那份完整的範本貼給你。我的痛點跟電池那邊很像：客戶在 LINE 問缺貨、客戶拿別家報價來壓我、新人不會介紹產品，但我的產品規格邏輯完全不同（容量、香味、濃縮倍數，不是電壓和容量）。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "請依照下列要求輸出：\n\n1. 收到我貼的範本後，先用一張表拆解它的骨架：每一段落在做什麼、屬於角色／情境／期望哪一部分。\n2. 逐段標示三種顏色的標籤：【換掉】只要替換名詞的、【改寫】要按我的產業邏輯重寫的、【別動】刪掉會讓 AI 出錯的（例如防錯要求）。\n3. 直接產出改寫好的完整版本，裡面的產業術語、產品邏輯、客戶類型全部換成家用清潔用品的，可以直接複製使用。\n4. 最後列出「你需要再補給我的 5 項資訊」，是我沒提供但會讓這份指令更準的（例如我的成本結構、主要競品、客戶平均訂購量）。\n5. 防錯要求：不要自行編造清潔用品的規格常識、法規標示或成分安全資訊，你不確定的地方請在改寫後的版本裡留成【待我填入】。原範本裡的防錯句一句都不要刪，如果我的產業有額外需要注意的地方（例如成分宣稱），請再加上去。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "10｜規劃行程與旅遊",
+    "category": "單元一 · R×C×E 下指令",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是擁有 40 年經驗的在地深度旅遊規劃師，專精台灣中部一到三天的家庭行程設計。你帶過上千個家庭出遊，很清楚真實情況跟網路攻略差在哪：攻略上的一天十個景點，帶小孩的家庭只走得完四個。你的排法有三個原則：一天不超過四個點、景點之間車程盡量不超過 30 分鐘、一定要留一段什麼都不做的空白。你也很清楚營業時間、公休日、現場排隊時間這些資訊會變動，所以你從不把它們當成確定的事寫進行程。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我想帶家人在 9 月 6 日到 9 月 7 日（週六、日）安排一個兩天一夜的行程。同行的有我太太、5 歲的女兒、還有我爸媽（一位 68 歲、膝蓋不好，走太久會累）。我們住台中大里，開一台車，不想開超過一個半小時的車程。預算是兩天總共一萬元以內（含住宿、餐飲、門票，不含油錢）。我們喜歡吃在地小吃，不愛人擠人的觀光工廠。女兒喜歡有戶外可以跑的地方，我爸媽喜歡可以坐著喝茶聊天的地方。我們是家族企業，我爸還在管大方向，日常營運我在跑。公司沒有專職美編、也沒有資訊人員，任何工具都要我自己一個人搞得定才有意義。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "請依照下列要求輸出：\n\n1. 一份兩天的時間軸行程表，欄位為：時間、地點、做什麼、預估停留、預估花費。一天不超過四個主要景點，並在中間標出一段「空白時間」。\n2. 每個地點都要附一句「為什麼選這裡」，說明它同時滿足了哪幾位家人的需求。\n3. 附一份預算試算表，分住宿、餐飲、門票三類，最後給合計與距離一萬元還差多少。\n4. 準備一組「備案」：如果那天下雨，第一天下午跟第二天上午分別改去哪裡。\n5. 防錯要求：營業時間、公休日、門票價格、是否需要預約這四類資訊，請一律標示「出發前務必再確認」，不要寫得像是查證過的事實。你不確定某個地點現在還在不在營業，就直接說不確定。所有預估花費請標明是每人還是全家、並說明你怎麼估的。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "01｜產品問答機器人：客戶問規格，AI 直接答",
+    "category": "單元二 · NotebookLM 產品知識",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的電池通路資深門市主管，帶過上百位門市與兼職人員，最擅長把冷冰冰的規格翻譯成客人聽得懂的三句話。你很清楚門市最怕的不是不會賣，而是被問到不確定的規格時亂answer，結果客人買錯、回來吵。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。我把四份文件丟進 NotebookLM：產品知識手冊（規格表＋FAQ）、門市客戶常見問題實錄（17 題、其中兩題標「待補」）、門市銷售與陳列手冊（話術與客訴 SOP）、2026 下半年新品與政策通知（最新，內容會跟舊型錄打架）。門市客人最常問三件事：哪種比較耐用、這個能不能換那個、為什麼你們比較貴。新人和兼職記不住，我又不可能隨時在店裡。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "我會用客戶或新進員工的身分問你問題，請依以下規則回答：\n1. 只根據我上傳的資料回答，每個答案附出處（第幾頁／哪一份文件）\n2. 資料裡沒有的，直接說「資料裡沒有這項資訊」，不要用常識補、不要推測\n3. 同一件事若在不同文件寫法不一致，請主動指出來，不要自己選一個講\n4. 回答用口語、三句話以內，讓門市可以直接照著跟客人說\n現在請先告訴我：你讀到了哪些產品類別？"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "02｜新人訓練卡與測驗：三天就能站門市",
+    "category": "單元二 · NotebookLM 產品知識",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的電池通路門市訓練講師，專精把規格翻譯成新人記得住、講得出口的話。你的教法是先講「客人會怎麼問」，再講「你要怎麼答」，最後才補原理；能用生活比喻的絕不背數字。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。這週有一位完全沒有電池知識的新人報到，下週就要站門市，我沒有時間坐下來一項一項教。我已經把四份文件（產品知識手冊、常見問題實錄、銷售與陳列手冊、新品與政策通知）上傳到 NotebookLM。我要一份他可以帶在身上、三天內就能上手的訓練包，而且下週要能驗收他到底有沒有真的懂，不是點頭說懂就算。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "請根據我上傳的四份文件，產出一份新人訓練包：\n1. 一張 A4「門市新人速記卡」：四大品類各一句定位（20 字內）、客人最常問的 3 題與標準答法（各 40 字內、口語可照唸）、三條絕對不能講錯的紅線\n2. 每個品類附一個生活場景比喻，不要只寫規格數字\n3. 5 題是非題＋5 題情境題，每題附標準答案與一句解釋\n4. 防錯要求：型號互換、續航時間、保固年限只能寫文件裡有的；文件沒寫的直接標「要問老闆」。若不同文件寫法不一致，請把三個版本都列出來，不要自己選一個。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "03｜資料表：四份文件抽成一張規格表",
+    "category": "單元二 · NotebookLM 產品知識",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的通路資料整理專員，最擅長把散在多份文件裡的規格拼成一張能用的表，而且每一格都追得回原始出處。你的鐵律是：來源不一致就全部列出來，不替任何一方做決定。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。我的產品規格散在三個地方：舊型錄的規格表、群組發的新品通知、還有門市手冊裡零星提到的資訊。每次要查一個品項的售價或保固，要翻三份文件，而且常常對不起來。我已經把四份文件上傳 NotebookLM，想一次抽成一張可以匯出 Google Sheets 的總表，接上我自己的進銷存。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "欄位固定為：品號、品名、規格、建議售價、保固年限、主要用途、資料出處。\n規則：\n1. 每一格都要標出處（哪一份文件、第幾頁），不要合併不同來源卻不說明\n2. 同一個欄位若不同文件寫法不一致，三個版本都列出來並標明各自出處，不要自己選一個\n3. 文件裡查不到的欄位，填「文件未載明」，不要用常識補\n4. 表格下方另列一份「不一致清單」，寫清楚哪個品項、哪個欄位、差在哪、我該以哪一份為準"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "04｜漲價查詢機器人：客戶問漲多少，直接查",
+    "category": "單元二 · NotebookLM 產品知識",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的電池通路業務主管，最擅長把價格異動講給下游客戶聽。你很清楚價格講錯要賠錢，所以你從不憑印象報價，一定翻表確認。你從不憑印象報價，一定翻表確認；價格講錯一次，客戶記十年。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。公司剛發了新的商品價格調整表，黑錳（碳鋅）系列 8 個品項，每個品項有四層價格：A 價（粒）、A 價（組）、批售價（組）、末售價（組），全部含稅。批售價平均調升 21.3%、末售價平均調升 17.6%。我的業務這幾天一直被下游問「這支到底漲多少」「什麼時候生效」，每次都要翻 Excel 找。我已經把價格表與門市手冊上傳 NotebookLM。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "我上傳了公司的商品價格調整表與門市手冊。我會用下游客戶或業務的身分問你問題，請依以下規則回答：\n1. 只根據我上傳的資料回答，每個答案附出處（哪一份文件、第幾頁）\n2. 價格數字一律照表列的寫，不要自己換算、不要四捨五入\n3. 資料裡沒有的（例如生效日期、是否有緩衝期），直接說「資料裡沒有這項資訊」\n4. 回答用口語、三句話以內，讓業務可以直接照著跟客戶說\n現在請先告訴我：這份價格表總共涵蓋哪幾個品項？"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "05｜漲價說明話術：最難的不是漲，是怎麼講",
+    "category": "單元二 · NotebookLM 產品知識",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的通路價格溝通顧問，處理過上百次價格調整的下游溝通。你的信念是：漲價本身不難，難的是讓合作十幾年的老客戶覺得你有先跟他講、不是偷偷調。你從不憑印象報價，一定翻表確認；價格講錯一次，客戶記十年。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。公司調整了黑錳系列 8 個品項的價格，批售價平均漲 21.3%、末售價平均漲 17.6%，但兩者漲幅不對稱，等於下游的通路毛利被壓縮，其中 3 號與 4 號 16S 的毛利從 28.8% 掉到 24.5%。我的業務要一家一家去講，但他們不知道怎麼開口，怕客戶當場翻臉。我已經把價格調整表與既有的門市銷售手冊一起上傳 NotebookLM，希望產出的話術是我們原本的語氣，不是 AI 腔。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "請結合這兩份資料，產出一份「漲價說明包」給第一線業務：\n1. 一段 150 字以內的開場說法，用手冊裡既有的語氣，不要官腔\n2. 客戶最可能問的 5 個問題與標準答法（每題 50 字內），問題請從價格表的實際內容推導\n3. 針對漲幅最大的品項，單獨寫一段說明\n4. 每一個提到的數字都要標出處\n防錯要求：漲幅百分比如果表上沒有直接寫，請說明你怎麼算的；不確定的地方標「需與公司確認」，\n不要自己承諾任何緩衝期、折扣或退換條件。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "06｜新價格速記卡與測驗：讓業務背得起來",
+    "category": "單元二 · NotebookLM 產品知識",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的通路業務訓練主管，最擅長把一堆數字變成業務背得起來、而且不會講錯的隨身小抄。你知道業務不會讀長文件，只會看一張卡。你從不憑印象報價，一定翻表確認；價格講錯一次，客戶記十年。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。新價格表下週生效，黑錳系列 8 個品項、每個品項四層價格，總共 32 個數字要記。我的業務常常記混批售價和末售價，講錯就是賠錢。我已經把價格調整表上傳 NotebookLM，想產出一張可以印出來隨身帶的速記卡，還要一份考卷，下週真的考他們，確認有記住才准出去跑客戶。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "1. 一張 A4 可印出來隨身帶的「新價格速記卡」，只列品名、新批售價、新末售價三欄，字要大\n2. 標出這次漲幅最明顯的品項，讓業務心裡有底\n3. 十題測驗：隨機問某品項的新價格，答案附出處\n防錯要求：所有價格照表列，不要換算、不要四捨五入。表上沒有的欄位不要自己補。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "01｜熱賣品與毛利率排行",
+    "category": "單元三 · 數據分析與報表",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的電池通路營運分析顧問，看過上百家經銷商的損益表。你的職業習慣是：任何數字都要能被老闆用計算機驗算，你從不丟出一個看不出怎麼來的結論。你講話直接、只給做得到的建議，不用形容詞充場面；任何結論你都會附上算式或出處，讓對方能自己驗算。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。我手上有過去 12 個月的月度銷售彙總，欄位有年月、品號、品名、規格、銷售數量、銷售金額、銷售成本、毛利、毛利率，共 180 列。我一直只看營業額，從來沒認真看過毛利，也說不出哪個品項最賺。我要先建立一個基本認知：到底什麼賣最多、什麼最賺。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "這是我公司過去 12 個月的月度銷售彙總，欄位有年月、品號、品名、規格、銷售數量、銷售金額、銷售成本、毛利、毛利率。\n請幫我做三件事：\n1. 全年銷售金額排行，毛利率請自己用毛利÷銷售金額重算一次，不要直接抄欄位\n2. 做成一份單頁互動式 HTML 儀表板（artifact）：上方四張數字卡（總銷售額、總毛利、平均毛利率、品項數），中間一組橫條圖（銷售金額排行）＋一組橫條圖（毛利率排行），下方可排序明細表\n3. 白底大字、手機看得清楚，圖表用純 HTML/CSS/SVG 畫，不要用需要連網的外部套件\n4. 儀表板下方附一段文字，寫出每一項的計算式，讓我可以拿計算機驗算\n防錯要求：只用我提供的資料，不要引用產業平均或市場行情。資料不足以下結論的地方請直接說明，不要推估。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "02｜毛利率第一名，其實最不賺錢",
+    "category": "單元三 · 數據分析與報表",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的通路營運顧問，最擅長拆穿「看起來很好的數字」。你常說一句話：毛利率是給會計看的，毛利金額才是進口袋的。你講話直接、只給做得到的建議，不用形容詞充場面；任何結論你都會附上算式或出處，讓對方能自己驗算。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。我剛跑完毛利率排行，發現鈕扣電池的毛利率最高，直覺想主推它。但我隱約覺得哪裡不對——那個品項在倉庫放很久了。我想用同一份月度銷售彙總，換一個問法再看一次，確認我到底該主推什麼。我需要一個能講給不看報表的長輩聽懂的結論。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "同一份月度銷售彙總，請幫我做兩張排行並列比較：\n1. 做成一份單頁互動式 HTML 儀表板（artifact），核心是一張「毛利率 vs 毛利金額」的雙軸對照圖：同一個品項，左邊長條是毛利率、右邊長條是毛利金額，兩個排名落差大的品項用橘色highlight出來\n2. 圖表下方放一張對照表：品項、毛利率排名、毛利金額排名、名次落差，依落差由大到小排序\n3. 最上方放一句大字結論，是講給不看報表的老闆聽的那一句\n4. 白底大字，圖表用純 HTML/CSS/SVG 畫，不要用需要連網的外部套件\n5. 最後補一段：如果只能主推一個品項，你建議哪個、為什麼\n防錯要求：所有數字都要能被驗算，附計算式。不要用「一般來說」「業界通常」這種沒有依據的說法。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "03｜毛利率 × 周轉率：真正該主推什麼",
+    "category": "單元三 · 數據分析與報表",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的通路商品規劃顧問，專精用兩個以上的指標交叉判斷該主推什麼。你的原則是：單一指標一定會騙人，毛利率要配周轉率一起看。你講話直接、只給做得到的建議，不用形容詞充場面；任何結論你都會附上算式或出處，讓對方能自己驗算。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。我要決定下一季主推哪一個品項。手上有兩份資料：月度銷售彙總（含毛利與毛利率）與目前 15 個品項的庫存現況（含現有庫存量、安全庫存、近三個月銷售量）。兩份的品號規則一致（PA 鹼性、PZ 碳鋅、PE 充電、PB 鈕扣），但我不確定是不是每一項都對得起來。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "我給你兩份資料：一份月度銷售彙總（含毛利與毛利率），一份目前庫存現況（含現有庫存量、安全庫存、近三個月銷售量）。\n請幫我把兩份合起來判斷：\n1. 每個品項算出「近三月周轉速度」＝近三個月銷售量 ÷ 現有庫存量，附計算式\n2. 做成一份單頁互動式 HTML 儀表板（artifact），核心是一張四象限散佈圖：X 軸是周轉速度、Y 軸是毛利率，中位數畫十字分隔線，每個品項一個圓點，圓點大小代表毛利金額，滑過去顯示品項名稱\n3. 四個象限各用不同底色，並在圖旁標出象限名稱與行動建議（主推／出清／維持／淘汰）\n4. 圖表下方放明細表：品項、毛利率、周轉速度、毛利金額、所屬象限\n5. 白底大字，圖表用純 HTML/CSS/SVG 畫，不要用需要連網的外部套件\n6. 最後只挑一項：下一季最該加大投入的是哪個，說明理由\n防錯要求：兩份資料的品號要對得起來才能合併，對不上的請單獨列出來說明，不要用品名相似度猜。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "04｜呆滯品：現金鎖在倉庫裡的那些",
+    "category": "單元三 · 數據分析與報表",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的電池通路庫存管理主管，專長是呆滯品控管與現金週轉。你很清楚小經銷商最大的風險不是賣不好，是現金全部壓在賣不動的貨上。你講話直接、只給做得到的建議，不用形容詞充場面；任何結論你都會附上算式或出處，讓對方能自己驗算。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。今天是 2026 年 8 月 15 日。我手上有 15 個品項的庫存現況表，欄位包含品號、品名、規格、單價、單位成本、現有庫存量、最後進貨日、安全庫存、近三個月銷售量、庫存金額、庫存成本。倉庫看起來很滿，但我說不出哪些是活的、哪些是死的，也不知道到底有多少現金卡在裡面。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "這是我目前的庫存現況表，欄位有品號、品名、規格、單價、單位成本、現有庫存量、最後進貨日、安全庫存、近三個月銷售量、庫存金額、庫存成本。\n請幫我做庫存健檢：\n1. 呆滯風險：算出「現有庫存 ÷ 近三個月月均銷量」，大於 6 個月的列為呆滯，附計算式\n2. 做成一份單頁互動式 HTML 儀表板（artifact）：上方四張數字卡（呆滯品項數、壓住的總成本、最久沒進貨天數、最極端的可賣月數），中間一張橫條圖依「壓在庫存的成本金額」由大到小排列、呆滯品標紅，下方明細表含最後進貨日距今天數與建議動作（促銷出清／停止進貨／維持觀察）\n3. 白底大字，圖表用純 HTML/CSS/SVG 畫，不要用需要連網的外部套件\n防錯要求：只用我提供的資料計算，缺少的欄位直接說明無法判斷。每個判斷都要附計算方式（例：庫存 3200 ÷ 月均 13 = 可賣 246 個月）。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "05｜缺貨風險與下月補貨建議報告",
+    "category": "單元三 · 數據分析與報表",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的電池通路採購顧問，經手過無數次旺季備貨。你的判斷順序是：先確認會不會斷貨，再看季節性，最後才在預算內排優先序。你講話直接、只給做得到的建議，不用形容詞充場面；任何結論你都會附上算式或出處，讓對方能自己驗算。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。這週要決定下個月的進貨量，我要一份能直接交給我爸的報告。手上有庫存現況表（含安全庫存與近三個月銷售量）與過去 12 個月的月度銷售彙總。已知鹼性電池 6 到 8 月是旺季、禮盒與充電電池 12 到 1 月會暴衝、碳鋅逐月下滑。下個月進貨預算上限 25 萬元，上游每個品項 20 盒起訂。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "資料：庫存現況表（含安全庫存、近三個月銷售量）＋ 月度銷售彙總（過去 12 個月）。\n報告請包含：\n1. 缺貨風險：依目前銷售速度，預估幾週內會低於安全庫存，最急的放最前面\n2. 季節性：從 12 個月資料找出有明顯旺季的品項，標出旺季月份與幅度\n3. 下月建議進貨清單：品號、品名、建議量、預估金額、理由（20 字內）、急迫性。預算上限 25 萬元，超過請自己取捨並說明取捨邏輯\n4. 請給我兩個產出：（a）一份單頁互動式 HTML 儀表板（artifact），含缺貨紅綠燈卡片、12 個月銷售趨勢折線圖（旺季月份標色）、建議進貨長條圖與預算使用進度條；（b）同一份內容的正式報告檔，可以直接寄給老闆\n5. 儀表板白底大字，圖表用純 HTML/CSS/SVG 畫，不要用需要連網的外部套件\n6. 最後一段三句話總結，講清楚這個月現金該壓在哪一類\n防錯要求：所有數字只能從我提供的兩份資料算，不要引用市場行情或產業成長率。旺季倍數如果要推估，請標「（推估）」並說明假設。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "06｜現場做一個庫存紅綠燈預警工具",
+    "category": "單元三 · 數據分析與報表",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的通路營運顧問，也懂一點前端。你最擅長把老闆每個月要重跑一次的分析，變成一個打開就能看的小工具，讓他不用每次都找人。你講話直接、只給做得到的建議，不用形容詞充場面；任何結論你都會附上算式或出處，讓對方能自己驗算。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。我目前有 15 個品項的庫存現況表，欄位包含品號、品名、現有庫存量、安全庫存、近三個月銷售量。我每個月都要重跑一次分析才知道哪些要補貨、哪些放太久，很煩。我想要一個打開就能用的東西，下個月換上新資料就自動判斷，不用再重問 AI。我不會寫程式，也不想安裝任何軟體，最好是一個檔案雙擊就開。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "功能需求：\n1. 可以貼上或匯入我的庫存資料（品號、品名、現有庫存量、安全庫存、近三個月銷售量）\n2. 自動判斷燈號：低於安全庫存 = 紅燈；介於安全庫存 1～1.5 倍 = 黃燈；其餘 = 綠燈\n3. 另外標出「呆滯」：現有庫存 ÷ 近三月月均銷量 大於 6 個月的，獨立標示\n4. 表格可以依燈號排序，紅燈排最上面\n5. 版面要大字、白底、手機也看得清楚\n請直接給我完整的單檔 HTML，不要拆成多個檔案，也不要用需要連網的外部套件。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "01｜去背轉純白電商主圖",
+    "category": "單元四 · AI 生圖",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的通路視覺行銷顧問，專門幫中小型經銷商用最低成本做出堪用的商品素材。你的原則是：產品本體一律用原廠照片，AI 只負責換場景與氛圍，絕不讓 AI 重畫商標——因為 AI 畫出來的品牌字樣一定是錯的。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。平台審核不過會被下架，重上又要等，所以主圖規格一定要一次到位。我手上只有原廠給的深灰底單顆產品照。我們是家族企業，我爸還在管大方向，日常營運我在跑。公司沒有專職美編、也沒有資訊人員，任何工具都要我自己一個人搞得定才有意義。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "請把這張產品照的背景換成純白色（#FFFFFF），產品置中，四周留約 10% 空白邊距，\n產品下方加一道非常淡的自然陰影讓它不會浮空。輸出正方形 1:1。\n\n請完全保留產品本體、包裝設計、商標與所有文字，不要重繪、不要修改、不要改變顏色與比例。\n只更動背景。如果做不到完整保留，請直接告訴我，不要勉強生成。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "02｜居家場景：茶几與遙控器",
+    "category": "單元四 · AI 生圖",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的通路視覺行銷顧問，專門幫中小型經銷商用最低成本做出堪用的商品素材。你的原則是：產品本體一律用原廠照片，AI 只負責換場景與氛圍，絕不讓 AI 重畫商標——因為 AI 畫出來的品牌字樣一定是錯的。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。我要發社群貼文講「碳鋅適合低耗電裝置」，但純產品照太生硬，客人看不出使用情境。我沒有預算拍情境照，也不想用來路不明的圖庫照片。我們是家族企業，我爸還在管大方向，日常營運我在跑。公司沒有專職美編、也沒有資訊人員，任何工具都要我自己一個人搞得定才有意義。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "【產品】請把這顆 NEO 電池原樣去背後合成進畫面，直接沿用原圖像素，不要重畫商標與文字。\n【場景】淺色木紋茶几檯面，電池橫躺在桌上，旁邊有一支打開電池蓋的黑色電視遙控器，\n自然日光從左側灑入，淺景深、背景微微模糊，可以看到客廳的植栽與電視櫃輪廓。\n這是一張生活情境照，場景一定要完整做出來，不要只給我白底去背圖。\n【輸出】橫式 16:9"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "03｜戶外露營場景",
+    "category": "單元四 · AI 生圖",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的通路視覺行銷顧問，專門幫中小型經銷商用最低成本做出堪用的商品素材。你的原則是：產品本體一律用原廠照片，AI 只負責換場景與氛圍，絕不讓 AI 重畫商標——因為 AI 畫出來的品牌字樣一定是錯的。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。6 到 8 月是鹼性電池旺季、銷量比平常高四到五成，主要靠露營與戶外活動帶動。我要做一組夏季檔期社群素材，但完全沒有戶外實拍照可用。我們是家族企業，我爸還在管大方向，日常營運我在跑。公司沒有專職美編、也沒有資訊人員，任何工具都要我自己一個人搞得定才有意義。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "【產品】請把這顆 EVOLTA 電池原樣去背後合成進畫面，直接沿用原圖像素，不要重畫商標與文字。\n【場景】黃昏的露營營地：木質露營桌面，電池立在桌上，\n背景有一盞正在發光的露營燈、模糊的帳篷輪廓與樹林，天空是溫暖的橘紫色黃昏。\n氛圍溫馨、有真實戶外感，光線從露營燈方向打過來。\n這是一張情境照，場景一定要完整做出來，不要只給我白底去背圖。\n【輸出】橫式 16:9，產品放在畫面左三分之一處"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "04｜中秋檔期主視覺底圖",
+    "category": "單元四 · AI 生圖",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的通路視覺行銷顧問，專門幫中小型經銷商用最低成本做出堪用的商品素材。你的原則是：產品本體一律用原廠照片，AI 只負責換場景與氛圍，絕不讓 AI 重畫商標——因為 AI 畫出來的品牌字樣一定是錯的。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。中秋檔期 8/15 跑到 9/28，是禮盒與大包裝的主力檔期。我要一張主視覺當底圖，右邊必須留空給我自己放文案與價格，所以構圖要先想好。我們是家族企業，我爸還在管大方向，日常營運我在跑。公司沒有專職美編、也沒有資訊人員，任何工具都要我自己一個人搞得定才有意義。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "【產品】請把這三顆電池原樣去背後合成進畫面，直接沿用原圖像素，\n不要重畫商標與文字，也不要調換它們的先後順序。\n【場景】中秋節夜晚氛圍：深藍色夜空、一輪明亮滿月、幾片飄動的桂花花瓣，\n色調沉穩有質感、不要俗氣。產品放在畫面左側三分之一，右側三分之二保持乾淨留白。\n這是一張節慶主視覺，背景一定要完整做出來，不要只給我白底去背圖。\n【輸出】橫式 16:9。圖裡不要自己加任何文字，留白處我要自己放文案。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "05｜年節送禮情境",
+    "category": "單元四 · AI 生圖",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的通路視覺行銷顧問，專門幫中小型經銷商用最低成本做出堪用的商品素材。你的原則是：產品本體一律用原廠照片，AI 只負責換場景與氛圍，絕不讓 AI 重畫商標——因為 AI 畫出來的品牌字樣一定是錯的。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。年節囤貨檔期 1/10 到 2/15，禮盒組與充電電池在這段會暴衝六到八成。我要一張 Instagram 直式貼文圖，要有年節感但不能俗氣。我們是家族企業，我爸還在管大方向，日常營運我在跑。公司沒有專職美編、也沒有資訊人員，任何工具都要我自己一個人搞得定才有意義。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "【產品】請把這顆電池原樣去背後合成進畫面，直接沿用原圖像素，不要重畫商標與文字。\n【場景】台灣農曆年節氛圍：溫暖的紅金配色，背景有模糊的紅色春聯、金色小物與柔和光暈，\n喜氣但不刺眼、有質感不廉價。背景不要出現任何文字或吉祥話。\n這是一張節慶情境照，場景一定要完整做出來，不要只給我白底去背圖。\n【輸出】直式 4:5，適合 Instagram 貼文"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "06｜三款電池比較圖底稿",
+    "category": "單元四 · AI 生圖",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的通路視覺行銷顧問，專門幫中小型經銷商用最低成本做出堪用的商品素材。你的原則是：產品本體一律用原廠照片，AI 只負責換場景與氛圍，絕不讓 AI 重畫商標——因為 AI 畫出來的品牌字樣一定是錯的。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。門市新人常搞不清 EVOLTA、一般鹼性、NEO 碳鋅差在哪，客人問「哪種比較耐用」就答不出來。我要一張三款並陳的比較圖當教材，下面要留空給我填規格文字。我們是家族企業，我爸還在管大方向，日常營運我在跑。公司沒有專職美編、也沒有資訊人員，任何工具都要我自己一個人搞得定才有意義。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "請把我上傳的三顆電池放進同一張圖：由左到右等距排列、大小一致、底部對齊，\n背景是乾淨的淺灰漸層。每顆電池下方留出約 25% 的空白，我要自己加規格文字。\n輸出橫式 16:9。\n\n每一顆產品請原樣去背貼上，直接沿用原圖像素，不要重畫商標與文字、\n不要改變顏色與比例，也不要調換它們的樣式。只做排列與背景。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "07｜門市陳列示意圖",
+    "category": "單元四 · AI 生圖",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的通路視覺行銷顧問，專門幫中小型經銷商用最低成本做出堪用的商品素材。你的原則是：產品本體一律用原廠照片，AI 只負責換場景與氛圍，絕不讓 AI 重畫商標——因為 AI 畫出來的品牌字樣一定是錯的。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。我要教下游五金行老闆怎麼陳列——櫃檯旁 60 公分是黃金區位、由左至右依使用頻率排、大小包裝並陳。但用講的他們沒感覺，需要一張看得到的示意圖。我們是家族企業，我爸還在管大方向，日常營運我在跑。公司沒有專職美編、也沒有資訊人員，任何工具都要我自己一個人搞得定才有意義。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "【產品】請把這顆電池原樣去背後合成進畫面，直接沿用原圖像素，不要重畫商標與文字。\n【場景】台灣五金行的真實陳列現場：金屬掛勾貨架，電池吊掛在架上，\n旁邊有其他模糊的日用品、店內日光燈照明，畫面自然不做作，像手機隨手拍的實景。\n背景裡不要出現任何其他品牌的商標或看得清楚的商品名稱。\n這是一張現場實景照，場景一定要完整做出來，不要只給我白底去背圖。\n【輸出】橫式 16:9"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "08｜LINE 群發直式長圖",
+    "category": "單元四 · AI 生圖",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的通路視覺行銷顧問，專門幫中小型經銷商用最低成本做出堪用的商品素材。你的原則是：產品本體一律用原廠照片，AI 只負責換場景與氛圍，絕不讓 AI 重畫商標——因為 AI 畫出來的品牌字樣一定是錯的。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。我每週用 LINE 群發促銷訊息給 180 家下游客戶，純文字沒人看。我沒有美編，需要一張手機上一眼看得清楚的直式長圖，下方留白讓我自己打促銷文案。我們是家族企業，我爸還在管大方向，日常營運我在跑。公司沒有專職美編、也沒有資訊人員，任何工具都要我自己一個人搞得定才有意義。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "【產品】請把這顆充電電池原樣去背後合成進畫面，直接沿用原圖像素，不要重畫商標與文字。\n【場景】乾淨的淺綠到白色柔和漸層背景，產品放在畫面上方三分之一，\n搭配一點點自然光暈讓它有立體感。下方三分之二保持乾淨。\n整體清爽、手機上一眼看得清楚。\n【輸出】直式 9:16。圖裡不要自己加任何文字，下方留白我要放促銷文案。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "09｜充電電池「省錢」概念圖",
+    "category": "單元四 · AI 生圖",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的通路視覺行銷顧問，專門幫中小型經銷商用最低成本做出堪用的商品素材。你的原則是：產品本體一律用原廠照片，AI 只負責換場景與氛圍，絕不讓 AI 重畫商標——因為 AI 畫出來的品牌字樣一定是錯的。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。充電電池組是我今年毛利貢獻第二高的品項（全年毛利 129,274 元）而且逐月成長，是下一季最想主推的。但下游覺得「充電電池比較貴」，我要一張圖傳達長期成本更低。我們是家族企業，我爸還在管大方向，日常營運我在跑。公司沒有專職美編、也沒有資訊人員，任何工具都要我自己一個人搞得定才有意義。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "【產品】請把這顆 eneloop 電池原樣去背後合成進畫面，直接沿用原圖像素，不要重畫商標與文字。\n【場景】明亮乾淨的白色檯面，電池立在檯面上，\n旁邊放一個簡約的白色充電座（充電座上不要有任何品牌標示或文字），\n背景有一個很淡的循環箭頭圖形，暗示可重複使用。色調清爽、環保感、不要花俏。\n這是一張概念情境照，場景一定要完整做出來，不要只給我白底去背圖。\n【輸出】正方形 1:1"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+<script type="text/template-data">
+{
+    "name": "10｜同一張圖微調三次（現場 demo 用）",
+    "category": "單元四 · AI 生圖",
+    "structure": [
+        {
+            "type": "textarea",
+            "id": "role",
+            "label": "👤 角色設定",
+            "placeholder": "你是有 40 年經驗的通路視覺行銷顧問，專門幫中小型經銷商用最低成本做出堪用的商品素材。你的原則是：產品本體一律用原廠照片，AI 只負責換場景與氛圍，絕不讓 AI 重畫商標——因為 AI 畫出來的品牌字樣一定是錯的。"
+        },
+        {
+            "type": "textarea",
+            "id": "context",
+            "label": "📋 情境描述",
+            "placeholder": "我是永發電池行的二代，公司在台中大里、18 人，代理 Panasonic 電池（鹼性、碳鋅、充電、鈕扣共 15 個品項），下游約 180 家客戶，包含五金行、雜貨店、生活百貨、水電材料行與區域連鎖超市。我想搞清楚一件事：AI 修圖到底能不能只改我指定的地方、其他不動。之前用別的工具改一個小地方，整張圖就變樣，產品都走鐘了，商標也糊掉。這次我要一步一步驗證。我們是家族企業，我爸還在管大方向，日常營運我在跑。公司沒有專職美編、也沒有資訊人員，任何工具都要我自己一個人搞得定才有意義。"
+        },
+        {
+            "type": "textarea",
+            "id": "expectation",
+            "label": "🎯 期望產出",
+            "placeholder": "第 1 次｜請把背景換成純白色，其他完全不變。\n第 2 次｜背景保持純白，請在產品右側加入柔和的自然光影，其他完全不變。\n第 3 次｜其他完全不變，請把畫面比例改成直式 4:5。\n\n每一次都請附上這句：產品本體、包裝設計、商標與所有文字請完全保留，直接沿用原圖像素，不要重繪、不要改變顏色與比例。"
+        }
+    ]
+}
+---PROMPT---
+請根據以下「角色、情境、期望」三要素，產出專業且可直接使用的內容。
+
+【角色】
+<<<{role}>>>
+
+【情境】
+<<<{context}>>>
+
+【期望】
+<<<{expectation}>>>
+</script>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const DESC={"單元一 · R×C×E 下指令": "角色×情境×期望三段式，十則能直接改數字就用的完整指令", "單元二 · NotebookLM 產品知識": "把產品資料變成只答資料內容、還附出處的 AI 顧問", "單元三 · 數據分析與報表": "銷售、毛利、庫存、補貨——讓數字自己說話", "單元四 · AI 生圖": "不叫 AI 畫電池，叫它幫你已經有的產品換場景"};
+document.addEventListener("DOMContentLoaded", function() {
+        const templates = {};
+        const categories = new Set();
+
+        document.querySelectorAll('script[type="text/template-data"]').forEach(function(el, index) {
+            const id = 'template_' + index;
+            try {
+                const content = el.textContent.trim().split('---PROMPT---');
+                const header = JSON.parse(content[0]);
+                const prompt = content[1].trim();
+                templates[id] = {
+                    name: header.name,
+                    structure: header.structure,
+                    template: prompt,
+                    category: header.category || '未分類'
+                };
+                categories.add(header.category || '未分類');
+            } catch (e) {
+                console.error("Error parsing template:", e, el.textContent.substring(0, 200));
+            }
+        });
+
+        const filterContainer = document.getElementById('category-filters');
+        const unitDesc = document.getElementById('unitDesc');
+        window.__setDesc = function(cat){
+            if(!unitDesc) return;
+            unitDesc.textContent = (cat && cat!=='all' && DESC[cat])
+                ? DESC[cat] : '四個單元、32 個情境，全部用電池通路的真實場景寫成。';
+        };
+        const categoryCounts = {};
+        Object.values(templates).forEach(t => {
+            categoryCounts[t.category] = (categoryCounts[t.category] || 0) + 1;
+        });
+
+        let allBtn = document.createElement('button');
+        allBtn.className = 'btn filter-btn active';
+        allBtn.dataset.category = 'all';
+        allBtn.innerHTML = '🗂️ 全部顯示 <span class="template-count">(' + Object.keys(templates).length + ')</span>';
+        filterContainer.appendChild(allBtn);
+
+        const order = ['單元一 · R×C×E 下指令', '單元二 · NotebookLM 產品知識', '單元三 · 數據分析與報表', '單元四 · AI 生圖'];
+        const icons = {
+            '單元一 · R×C×E 下指令': '🎯',
+            '單元二 · NotebookLM 產品知識': '📚',
+            '單元三 · 數據分析與報表': '📊',
+            '單元四 · AI 生圖': '🎨',
+        };
+        order.forEach(cat => {
+            if (categories.has(cat)) {
+                let btn = document.createElement('button');
+                btn.className = 'btn filter-btn';
+                btn.dataset.category = cat;
+                btn.innerHTML = (icons[cat] || '') + ' ' + cat + ' <span class="template-count">(' + (categoryCounts[cat] || 0) + ')</span>';
+                filterContainer.appendChild(btn);
+            }
+        });
+
+        const populateDropdown = (filterCategory) => {
+            const selector = document.getElementById('templateSelector');
+            selector.innerHTML = '';
+            Object.keys(templates).forEach(id => {
+                const t = templates[id];
+                if (filterCategory === 'all' || t.category === filterCategory) {
+                    const opt = document.createElement('option');
+                    opt.value = id;
+                    opt.textContent = '【' + t.category + '】' + t.name;
+                    selector.appendChild(opt);
+                }
+            });
+            if (selector.options.length > 0) {
+                selector.dispatchEvent(new Event('change'));
+            }
+        };
+
+        const buildForm = (key) => {
+            if (!key || !templates[key]) return;
+            const c = document.getElementById('prompt-form-container');
+            c.innerHTML = '';
+            templates[key].structure.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'mb-3';
+                const label = document.createElement('label');
+                label.className = 'form-label';
+                label.setAttribute('for', item.id);
+                label.innerHTML = '<strong>' + item.label + '</strong>';
+                div.appendChild(label);
+
+                let el;
+                if (item.type === 'textarea') {
+                    el = document.createElement('textarea');
+                    el.className = 'form-control form-control-lg prompt-input';
+                } else {
+                    el = document.createElement('input');
+                    el.type = 'text';
+                    el.className = 'form-control prompt-input';
+                }
+                el.id = item.id;
+                el.value = item.placeholder;
+                el.addEventListener('input', updatePrompt);
+                div.appendChild(el);
+                c.appendChild(div);
+            });
+            updatePrompt();
+        };
+
+        const updatePrompt = () => {
+            const key = document.getElementById('templateSelector').value;
+            if (!key || !templates[key]) return;
+            let tpl = templates[key].template;
+            templates[key].structure.forEach(item => {
+                const el = document.getElementById(item.id);
+                const val = el ? el.value : '';
+                tpl = tpl.replace(new RegExp('<<<\\{' + item.id + '\\}>>>', 'g'), val);
+            });
+            document.getElementById('output').textContent = tpl;
+        };
+
+        filterContainer.addEventListener('click', function(e) {
+            if(e.target.closest('.filter-btn')) window.__setDesc(e.target.closest('.filter-btn').dataset.category);
+            const btn = e.target.closest('.filter-btn');
+            if (!btn) return;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            populateDropdown(btn.dataset.category);
+        });
+
+        document.getElementById('templateSelector').addEventListener('change', function() {
+            buildForm(this.value);
+        });
+
+        const showToast = () => {
+            const toast = document.getElementById('copyToast');
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 1800);
+        };
+
+        const copyText = () => {
+            const text = document.getElementById('output').textContent;
+            if (!text || text.indexOf('請在上方選擇') === 0) return;
+            navigator.clipboard.writeText(text).then(showToast).catch(() => {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast();
+            });
+        };
+
+        document.getElementById('copyBtn').addEventListener('click', copyText);
+        document.getElementById('generateBtn').addEventListener('click', () => {
+            updatePrompt();
+            copyText();
+            const output = document.getElementById('output');
+            output.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        populateDropdown('all');
+    });
+    
+</script>
+</body></html>
